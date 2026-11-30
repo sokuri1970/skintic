@@ -679,12 +679,16 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ imageBase64: base64Img })
                 });
-                const json = await res.json().catch(() => ({}));
-                const r = json.result || json.data;
 
-                if (!res.ok || json.error_code !== 0 || !r || typeof r !== 'object') {
-                    throw new Error('We could not clearly detect your face. Please try again in bright, even lighting or use the 30-second skin quiz.');
+                
+                const json = await res.json().catch(() => ({}));
+                const r = json.result || json.data || (json.score_info ? json : null);
+
+                if (!res.ok || !r || typeof r !== 'object') {
+                    const vendorMsg = json.error_detail?.status_message || json.error_msg || json.message || '';
+                    throw new Error(`We could not clearly detect your face. Please try again in bright, even lighting or use the 30-second skin quiz.${vendorMsg ? '\n(' + vendorMsg + ')' : ''}`);
                 }
+
                 
                 const scoreInfo = r.score_info || {};
                 const skinMap = { 0: 'Dry', 1: 'Neutral', 2: 'Oily', 3: 'Combination' };
