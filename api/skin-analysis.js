@@ -1,56 +1,78 @@
-export default async function handler(req, res) {
-    if (req.method !== 'POST') {
-        return res.status(405).json({ error: 'Method Not Allowed' });
-    }
+const { randomBytes } = require('node:crypto');
 
-    const apiKey = process.env.AILABTOOLS_API_KEY;
-    if (!apiKey) {
-        return res.status(500).json({ error: 'Server API key is not configured.' });
-    }
+// Vercel environment: AILABTOOLS_API_KEY (Skin Analyze Pro access).
+const endpoint = 'https://www.ailabapi.com/api/portrait/analysis/skin-analysis-pro';
+const score = value => typeof value === 'number' && value >= 0 && value <= 100 ? value : null;
 
-    try {
-        const { imageBase64 } = req.body;
-        if (!imageBase64) {
-            return res.status(400).json({ error: 'Missing image payload' });
-        }
-
-        const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-        const imageBuffer = Buffer.from(base64Data, 'base64');
-
-        const boundary = '----WebKitFormBoundary' + Math.random().toString(36).substring(2);
-        const header = Buffer.from(
-            `--${boundary}\r\n` +
-            `Content-Disposition: form-data; name="image"; filename="selfie.jpg"\r\n` +
-            `Content-Type: image/jpeg\r\n\r\n`
-        );
-        const footer = Buffer.from(`\r\n--${boundary}--\r\n`);
-        const multipart = Buffer.concat([header, imageBuffer, footer]);
-
-        let apiResponse;
-        for (let attempt = 0; attempt < 2; attempt++) {
-            apiResponse = await fetch('https://ailabapi.com', {
-                method: 'POST',
-                headers: {
-                    'ailabapi-api-key': apiKey,
-                    'Content-Type': 'multipart/form-data; boundary=' + boundary,
-                    'Content-Length': String(multipart.length)
-                },
-                body: multipart,
-                signal: AbortSignal.timeout(24000)
-            });
-            if (apiResponse.status !== 503) break;
-        }
-
-        const rawText = await apiResponse.text();
-        let data;
-        try {
-            data = JSON.parse(rawText);
-        } catch {
-            return res.status(502).json({ error: 'Invalid JSON response from analysis vendor' });
-        }
-
-        return res.status(apiResponse.status).json(data);
-    } catch (error) {
-        return res.status(500).json({ error: error.message || 'Internal Server Error' });
-    }
+function normalize(payload) {
+  const result = payload.result ?? payload.data?.result;
+  const scores = result?.score_info;
+  if (!scores) return null;
+  const metrics = {
+    redness: score(result.sensitivity?.sensitivity_intensity),
+    sensitivity: score(scores.sensitivity_score),
+    moisture: score(scores.water_score),
+    pores: score(scores.pores_score),
+    overall: score(scores.total_score),
+    skinType: ['Oily', 'Dry', 'Normal', 'Combination'][result.skin_type?.skin_type] ?? null
+  };
+  return Object.values(metrics).some(value => value !== null) ? metrics : null;
 }
+
+module.exports = async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Use POST to submit a photo.' });
+  }
+  const encoded = req.body?.image;
+  if (typeof encoded !== 'string' || encoded.length > 600000 ||
+      !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+    return res.status(400).json({ error: 'Please upload a valid JPEG photo.' });
+  }
+  const image = Buffer.from(encoded.slice(encoded.indexOf(',') + 1), 'base64');
+  if (image.length < 4 || image[0] !== 255 || image[1] !== 216 || image[2] !== 255 ||
+      image.at(-2) !== 255 || image.at(-1) !== 217) {
+    return res.status(400).json({ error: 'The photo could not be decoded as a JPEG.' });
+  }
+  if (!process.env.AILABTOOLS_API_KEY) {
+    return res.status(503).json({ error: 'The AILabTools API key is missing.' });
+  }
+
+  const boundary = 'skintic-' + randomBytes(18).toString('hex');
+  const body = Buffer.concat([
+    Buffer.from('--' + boundary + '\r\nContent-Disposition: form-data; name="return_maps"\r\n\r\nred_area\r\n'),
+    Buffer.from('--' + boundary + '\r\nContent-Disposition: form-data; name="image"; filename="selfie.jpg"\r\nContent-Type: image/jpeg\r\n\r\n'),
+    image,
+    Buffer.from('\r\n--' + boundary + '--\r\n')
+  ]);
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'multipart/form-data; boundary=' + boundary,
+        'ailabapi-api-key': process.env.AILABTOOLS_API_KEY
+      },
+      body,
+      signal: AbortSignal.timeout(24000)
+    });
+    if ([401, 403, 429].includes(response.status)) {
+      return res.status(502).json({ error: 'AILabTools rejected the credentials or reached its quota.' });
+    }
+    if (!response.ok) return res.status(502).json({ error: 'AILabTools returned HTTP ' + response.status + '.' });
+    const payload = await response.json();
+    const code = payload.error_code;
+    const failed = code != null && String(code) !== '0';
+    const metrics = failed ? null : normalize(payload);
+    if (!metrics) {
+      const safeCode = /^\d{1,8}$/.test(String(code)) ? ' (code ' + code + ')' : '';
+      return res.status(422).json({ error: 'AILabTools returned no usable skin scores' + safeCode + '. Try a clear, well-lit front-facing photo.' });
+    }
+    // Return only the scores. The response map and the input photo are never persisted.
+    return res.status(200).json({ metrics });
+  } catch (error) {
+    return res.status(502).json({ error: error.name === 'TimeoutError' ?
+      'AILabTools timed out. Please try again.' : 'AILabTools could not be reached. Please try again.' });
+  }
+};
