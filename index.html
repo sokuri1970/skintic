@@ -665,70 +665,72 @@
             }, 2200);
         }
 
-       async function runRealAiAnalysis(base64Img) {
+        
+        async function runRealAiAnalysis(base64Img) {
             const profile = readAdvisorProfile();
             selectedTarget = profile.target || 'For Me';
             const loading = document.getElementById('modal-loading');
             loading.style.display = 'flex';
             const preview = document.getElementById('scan-preview-img');
             try {
-                if (!base64Img) throw new Error('The photo could not be opened. Try a JPEG or PNG photo.');
+                if (!base64Img) throw new Error('Unable to read the photo. Please try a clear JPEG or PNG image.');
                 const res = await fetch('/api/skin-analysis', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ imageBase64: base64Img })
                 });
                 const json = await res.json().catch(() => ({}));
-                const r = json.result || json.data || json.observations;
+                const r = json.result || json.data;
 
-                    if (!res.ok || !r || typeof r !== 'object') {
-                    const detailMsg = json.error_detail?.status_message || json.error_msg || json.error;
-                    const message = detailMsg ? `${detailMsg} (Code: ${json.error_code ?? res.status})` : 'No face detected. Please try a clearer front-facing photo.';
-                    throw new Error(message);
+                if (!res.ok || json.error_code !== 0 || !r || typeof r !== 'object') {
+                    throw new Error('We could not clearly detect your face. Please try again in bright, even lighting or use the 30-second skin quiz.');
                 }
-
-
-                // AILabTools 원본 응답을 buildAdvisor가 이해하는 표준 photo 신호로 변환
+                
+                const scoreInfo = r.score_info || {};
                 const skinMap = { 0: 'Dry', 1: 'Neutral', 2: 'Oily', 3: 'Combination' };
+
+                const poreCount = [
+                    r.pores_forehead?.value,
+                    r.pores_leftcheek?.value,
+                    r.pores_rightcheek?.value,
+                    r.pores_jaw?.value
+                ].filter(v => v === 1).length;
+
                 const photo = {
                     skinType: skinMap[r.skin_type?.skin_type] || null,
-                    pores: {
-                        detected: [r.pores_forehead?.value, r.pores_leftcheek?.value, r.pores_rightcheek?.value, r.pores_jaw?.value].filter(v => v === 1).length,
-                        checked: 4
-                    },
+                    pores: { detected: poreCount, checked: 4 },
                     spots: r.brown_spot?.value === 1 || r.mole?.value === 1,
                     fineLines: {
                         detected: [r.eye_finelines?.value, r.forehead_wrinkle?.value, r.nasolabial_fold?.value].filter(v => v === 1).length
                     }
                 };
 
-                 // AILabTools 실제 관찰 결과 기반 동적 점수 산출
-                const penalty = (photo.pores.detected * 4) + (photo.spots ? 6 : 0) + (photo.fineLines.detected * 4) + (profile.concerns.length * 2);
-                const calcScore = Math.max(62, Math.min(94, 92 - penalty));
-
                 aiResultMetrics = {
-                    score: calcScore,
-                    red: Math.min(88, 35 + (profile.concerns.includes('Redness') ? 28 : 10) + (photo.spots ? 12 : 0)),
-                    blue: Math.min(88, 38 + (profile.concerns.includes('Dryness') || r.skin_type?.skin_type === 0 ? 30 : 12)),
-                    green: Math.min(88, 30 + (photo.pores.detected * 14)),
+                    score: Number.isFinite(scoreInfo.total_score) ? Math.round(scoreInfo.total_score) : null,
+                    red: Number.isFinite(scoreInfo.acne_score) ? Math.round(100 - scoreInfo.acne_score) : null,
+                    blue: Number.isFinite(scoreInfo.water_score) ? Math.round(scoreInfo.water_score) : null,
+                    green: Number.isFinite(scoreInfo.pores_score) ? Math.round(100 - scoreInfo.pores_score) : null,
                     profile,
                     photo,
                     isRealAi: true
                 };
 
-
                 if (userEmail) renderReport();
                 else document.getElementById('modal-email').style.display = 'flex';
             } catch (err) {
-                aiResultMetrics = { score: 74, red: 55, blue: 50, green: 45, profile, photo: null, isRealAi: false, errorMsg: err.message };
-                const message = err instanceof TypeError ? 'Check your connection and try again.' : err.message;
-                alert('Skin analysis notice:\n' + message);
+                aiResultMetrics = { score: null, red: null, blue: null, green: null, profile, photo: null, isRealAi: false };
+                const message = err instanceof TypeError
+                    ? 'Please check your internet connection and try again.'
+                    : err.message;
+                alert(message);
             } finally {
                 loading.style.display = 'none';
                 preview?.removeAttribute('src');
                 currentBase64Image = '';
             }
         }
+
+        
 
        function sendReportEmail(targetEmail, prodName, adviceText) {
             if (!targetEmail || typeof emailjs === 'undefined') return;
