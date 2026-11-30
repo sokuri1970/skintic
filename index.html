@@ -666,7 +666,7 @@
         }
 
         
-        async function runRealAiAnalysis(base64Img) {
+       async function runRealAiAnalysis(base64Img) {
             const profile = readAdvisorProfile();
             selectedTarget = profile.target || 'For Me';
             const loading = document.getElementById('modal-loading');
@@ -677,43 +677,27 @@
                 const res = await fetch('/api/skin-analysis', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ imageBase64: base64Img })
+                    body: JSON.stringify({ image: base64Img })
                 });
-
-                
                 const json = await res.json().catch(() => ({}));
-                const r = json.result || json.data || (json.score_info ? json : null);
+                const m = json.metrics;
 
-                if (!res.ok || !r || typeof r !== 'object') {
-                    const vendorMsg = json.error_detail?.status_message || json.error_msg || json.message || '';
-                    throw new Error(`We could not clearly detect your face. Please try again in bright, even lighting or use the 30-second skin quiz.${vendorMsg ? '\n(' + vendorMsg + ')' : ''}`);
+                if (!res.ok || !m || typeof m !== 'object') {
+                    throw new Error(json.error || 'We could not clearly detect your face. Please try again in bright, even lighting or use the 30-second skin quiz.');
                 }
 
-                
-                const scoreInfo = r.score_info || {};
-                const skinMap = { 0: 'Dry', 1: 'Neutral', 2: 'Oily', 3: 'Combination' };
-
-                const poreCount = [
-                    r.pores_forehead?.value,
-                    r.pores_leftcheek?.value,
-                    r.pores_rightcheek?.value,
-                    r.pores_jaw?.value
-                ].filter(v => v === 1).length;
-
                 const photo = {
-                    skinType: skinMap[r.skin_type?.skin_type] || null,
-                    pores: { detected: poreCount, checked: 4 },
-                    spots: r.brown_spot?.value === 1 || r.mole?.value === 1,
-                    fineLines: {
-                        detected: [r.eye_finelines?.value, r.forehead_wrinkle?.value, r.nasolabial_fold?.value].filter(v => v === 1).length
-                    }
+                    skinType: m.skinType || null,
+                    pores: { detected: m.pores != null && m.pores < 70 ? 2 : 0, checked: 4 },
+                    spots: false,
+                    fineLines: { detected: 0 }
                 };
 
                 aiResultMetrics = {
-                    score: Number.isFinite(scoreInfo.total_score) ? Math.round(scoreInfo.total_score) : null,
-                    red: Number.isFinite(scoreInfo.acne_score) ? Math.round(100 - scoreInfo.acne_score) : null,
-                    blue: Number.isFinite(scoreInfo.water_score) ? Math.round(scoreInfo.water_score) : null,
-                    green: Number.isFinite(scoreInfo.pores_score) ? Math.round(100 - scoreInfo.pores_score) : null,
+                    score: m.overall != null ? Math.round(m.overall) : null,
+                    red: m.redness != null ? Math.round(m.redness) : (m.sensitivity != null ? Math.round(100 - m.sensitivity) : null),
+                    blue: m.moisture != null ? Math.round(m.moisture) : null,
+                    green: m.pores != null ? Math.round(100 - m.pores) : null,
                     profile,
                     photo,
                     isRealAi: true
