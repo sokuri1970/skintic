@@ -60,7 +60,16 @@ module.exports = async function handler(req, res) {
     if ([401, 403, 429].includes(response.status)) {
       return res.status(502).json({ error: 'AILabTools rejected the credentials or reached its quota.' });
     }
-    if (!response.ok) return res.status(502).json({ error: 'AILabTools returned HTTP ' + response.status + '.' });
+
+    
+   if (!response.ok) {
+  const errDetail = await response.json().catch(() => ({}));
+  const msg = errDetail.error_detail?.status_message || errDetail.error_msg || errDetail.message || JSON.stringify(errDetail).slice(0, 120);
+  return res.status(502).json({ error: `AILabTools HTTP ${response.status}: ${msg}` });
+}
+
+
+    
     const payload = await response.json();
     const code = payload.error_code;
     const failed = code != null && String(code) !== '0';
