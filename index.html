@@ -749,24 +749,18 @@
             }
         }
 
-           async function syncLeadToSupabase(payload) {
+       async function syncLeadToSupabase(payload) {
             try {
-                const res = await fetch('/api/save-lead', {
+                await fetch('/api/save-lead', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    alert('Supabase Error (' + res.status + '): ' + (data.error || JSON.stringify(data)));
-                }  else {
-                    alert('✅ DB Saved! ID: ' + data.id);
-                }
             } catch (err) {
-                alert('Network Error: ' + err.message);
+                console.warn('DB sync skipped:', err);
             }
         }
- 
+
         
         
        function sendReportEmail(targetEmail, prodName, adviceText) {
