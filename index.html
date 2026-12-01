@@ -156,14 +156,7 @@
 
             <section class="profile-card" aria-labelledby="profile-heading">
                 <h2 id="profile-heading">Your skin profile</h2>
-                <fieldset>
-                    <legend>Who is this scan for?</legend>
-                    <div class="profile-options">
-                        <label class="profile-pill"><input type="radio" name="profile-target" value="For Me" checked><span>For Me</span></label>
-                        <label class="profile-pill"><input type="radio" name="profile-target" value="For Family"><span>For Family</span></label>
-                        <label class="profile-pill"><input type="radio" name="profile-target" value="For Friend"><span>For Friend</span></label>
-                    </div>
-                </fieldset>
+                
                 <fieldset>
                     <legend>Age Group</legend>
                     <div class="profile-options">
@@ -375,20 +368,23 @@
     </div>
 
     <div id="modal-quiz" class="overlay-modal">
-        <div class="modal-card" style="text-align:left;">
-            <h3 style="font-size:17px; font-weight:800; margin-bottom:12px;">📝 30-Second Skin Quiz</h3>
-            <div class="form-group">
-                <label>Q1. How does your skin feel after cleansing?</label>
-                <select id="quiz-type"><option value="Oily">Oily & shiny (Oily Skin)</option><option value="Dry">Tight & flaky (Dry Skin)</option><option value="Sensitive">Easily flushed & irritated (Sensitive Skin)</option></select>
+
+        <div class="modal-card" style="text-align:left; max-width:440px; width:92%; max-height:85vh; overflow-y:auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">📝 30-Second Skin Quiz</h3>
+                <button type="button" onclick="closeModals()" style="background:none; border:none; font-size:20px; color:#64748b; cursor:pointer;">✕</button>
             </div>
-            
-            <div class="form-group">
-                <label>Q2. What is your #1 skin concern?</label>
-                <select id="quiz-concern"><option value="Redness">Redness & Breakouts</option><option value="Hydration">Inner Dryness & Barrier Repair</option><option value="Pores">Enlarged Pores & Excess Sebum</option></select>
+            <p style="margin:0 0 14px; font-size:12px; color:#475569; background:#f8fafc; padding:8px 12px; border-radius:10px; line-height:1.4;">
+                <strong>Guide:</strong> <b>1</b> = Rarely / Mild &nbsp;·&nbsp; <b>2</b> = Moderate &nbsp;·&nbsp; <b>3</b> = Often / Strong &nbsp;·&nbsp; <b>Skip</b> = Not relevant
+            </p>
+            <div id="surveyList" style="display:flex; flex-direction:column; gap:14px;"></div>
+            <div style="margin-top:18px;">
+                <button type="button" class="btn-primary" onclick="submitTwelveStepQuiz()">See My K-Beauty Routine →</button>
+                <button type="button" class="btn-retake" onclick="closeModals()">Cancel</button>
             </div>
-            <button type="button" class="btn-primary" onclick="submitQuiz()">View AI Prescription →</button>
-            <button type="button" class="btn-retake" onclick="closeModals()">Cancel</button>
         </div>
+
+        
     </div>
 
     <div id="modal-history" class="overlay-modal">
@@ -761,21 +757,116 @@
             }
         }
 
-        
-        
-       function sendReportEmail(targetEmail, prodName, adviceText) {
-            if (!targetEmail || typeof emailjs === 'undefined') return;
-            const profile = aiResultMetrics.profile || readAdvisorProfile();
-            const currentScore = aiResultMetrics.score ?? 90;
-            const profileSummary = [profile.target, profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'For Me';
+        const SURVEY_ITEMS = [
+            { t: "How tight does your skin feel 2 hours after washing?", k: "Dryness" },
+            { t: "How oily do your forehead and nose look by afternoon?", k: "Oiliness" },
+            { t: "How often have you had breakouts in the past month?", k: "Redness" },
+            { t: "How easily does your face turn red in cold wind or temperature changes?", k: "Redness" },
+            { t: "How visible are the pores on your cheeks?", k: "Pores" },
+            { t: "How uneven or dull is your skin tone, or how visible are dark spots?", k: "Pigmentation" },
+            { t: "How much do fine lines around your eyes or mouth bother you?", k: "Wrinkles" },
+            { t: "How uncomfortable is your skin without moisturizer?", k: "Dryness" },
+            { t: "How much does your makeup fade or slide by afternoon?", k: "Oiliness" },
+            { t: "How often does new skincare sting or itch on your skin?", k: "Redness" },
+            { t: "How often does your skin look dull or tired by midday?", k: "Pigmentation" },
+            { t: "How much time do you spend outdoors on a typical day?", k: null }
+        ];
 
-            const fullRoutineText = [
-                `1. Cleanser — Beauty of Joseon Green Plum Refreshing Cleanser`,
-                `2. Toner — Anua Heartleaf 77% Soothing Toner`,
-                `3. Ampoule / Serum — ${prodName}`,
-                `4. Cream — Anua 3 Ceramide Panthenol Moisture Barrier Cream`,
-                `5. Sunscreen — Beauty of Joseon Relief Sun: Rice + Probiotics`
-            ].join('\n');
+        function buildSurvey() {
+            const box = document.getElementById('surveyList');
+            if (!box) return;
+            box.innerHTML = SURVEY_ITEMS.map((item, i) => `
+                <div style="border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
+                    <p style="margin:0 0 8px; font-size:13.5px; font-weight:700; color:#1e293b; line-height:1.4;">${i + 1}. ${item.t}</p>
+                    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+                        ${[1, 2, 3].map(v => `
+                            <label style="cursor:pointer;">
+                                <input type="radio" name="q${i}" value="${v}" style="display:none;" onchange="highlightQuizOpt(this)">
+                                <span class="q-pill" style="display:block; text-align:center; padding:8px 0; border:1.5px solid #e2e8f0; border-radius:10px; font-size:13px; font-weight:700; color:#334155; background:#fff;">${v}</span>
+                            </label>
+                        `).join('')}
+                        <label style="cursor:pointer;">
+                            <input type="radio" name="q${i}" value="0" checked style="display:none;" onchange="highlightQuizOpt(this)">
+                            <span class="q-pill" style="display:block; text-align:center; padding:8px 0; border:1.5px solid #cbd5e1; border-radius:10px; font-size:12.5px; font-weight:600; color:#64748b; background:#f8fafc;">Skip</span>
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function highlightQuizOpt(input) {
+            const group = input.closest('div');
+            group.querySelectorAll('.q-pill').forEach(span => {
+                span.style.background = '#fff';
+                span.style.borderColor = '#e2e8f0';
+                span.style.color = '#334155';
+            });
+            const active = input.nextElementSibling;
+            if (input.value === '0') {
+                active.style.background = '#f1f5f9';
+                active.style.borderColor = '#94a3b8';
+                active.style.color = '#475569';
+            } else {
+                active.style.background = '#eef2ff';
+                active.style.borderColor = '#4f46e5';
+                active.style.color = '#4338ca';
+            }
+        }
+
+        function submitTwelveStepQuiz() {
+            const totals = { Dryness: 0, Oiliness: 0, Redness: 0, Pores: 0, Pigmentation: 0, Wrinkles: 0 };
+            SURVEY_ITEMS.forEach((item, i) => {
+                const picked = document.querySelector(`input[name="q${i}"]:checked`);
+                const val = picked ? Number(picked.value) : 0;
+                if (item.k && val > 0) totals[item.k] += val;
+            });
+            const topConcern = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
+            if (topConcern && topConcern[1] > 0) {
+                document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    if (cb.value === topConcern[0]) cb.checked = true;
+                });
+            }
+            if (typeof closeQuizModal === 'function') closeQuizModal();
+            if (typeof startAnalysisProcess === 'function') startAnalysisProcess();
+        }
+
+        function buildSixStepRoutine(heroProductName) {
+            const isAmpouleOrSerum = /ampoule|serum/i.test(heroProductName);
+            const isCream = /cream/i.test(heroProductName);
+            return [
+                { n: 1, label: 'Cleanser', product: 'Beauty of Joseon Green Plum Refreshing Cleanser', when: 'Morning & Night' },
+                { n: 2, label: 'Toner (Option)', product: 'Anua Heartleaf 77% Soothing Toner', when: 'Morning & Night' },
+                { n: 3, label: isAmpouleOrSerum ? 'Ampoule / Serum (Hero)' : 'Ampoule / Serum', product: isAmpouleOrSerum ? heroProductName : 'SKIN1004 Madagascar Centella Ampoule', when: 'Morning & Night' },
+                { n: 4, label: 'Lotion', product: 'Lightweight Balancing Emulsion', when: 'Morning & Night' },
+                { n: 5, label: isCream ? 'Cream (Hero)' : 'Cream', product: isCream ? heroProductName : 'Anua 3 Ceramide Panthenol Moisture Barrier Cream', when: 'Night (Morning Optional)' },
+                { n: 6, label: 'Sunscreen', product: 'Beauty of Joseon Relief Sun: Rice + Probiotics', when: 'Morning Only (Last Step)' }
+            ];
+        }
+
+        document.addEventListener('DOMContentLoaded', buildSurvey);
+
+
+         function sendReportEmail(targetEmail, prodName, adviceText) {
+            if (!targetEmail) return;
+            const profile = aiResultMetrics.profile || readAdvisorProfile();
+
+            syncLeadToSupabase({
+                event_type: 'lead',
+                email: targetEmail,
+                gender: profile.gender || null,
+                age_group: profile.ageGroup || null,
+                skin_tone: profile.skinTone || null,
+                skin_score: aiResultMetrics.score ?? null,
+                recommended_product: prodName
+            });
+
+            if (typeof emailjs === 'undefined') return;
+            const currentScore = aiResultMetrics.score != null ? `${aiResultMetrics.score} / 100` : 'Not measured (30-Second Skin Quiz)';
+            const profileSummary = [profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'Personalized Profile';
+
+            const fullRoutineText = buildSixStepRoutine(prodName)
+                .map(step => `${step.n}. ${step.label} — ${step.product} (${step.when})`)
+                .join('\n');
 
             const templateParams = {
                 to_email: targetEmail,
@@ -788,22 +879,12 @@
 
             emailjs.send('service_3spn9dv', 'template_gr04v5s', templateParams)
                 .then(function(response) {
-                    console.log('Skintic Full Report Email Sent!', response.status);
+                    console.log('Skintic AI K-Beauty Skin Report Email Sent!', response.status);
                 }, function(error) {
                     console.log('Email Send Error:', error);
                 });
-
-              syncLeadToSupabase({
-                event_type: 'lead',
-                email: targetEmail,
-                gender: profile.gender || null,
-                age_group: profile.ageGroup || null,
-                skin_tone: profile.skinTone || null,
-                skin_score: aiResultMetrics.score ?? null,
-                recommended_product: prodName
-            });
- 
         }
+
 
 
 
