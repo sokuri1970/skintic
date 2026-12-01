@@ -140,7 +140,7 @@
                 <select class="lang-select" onchange="changeLang(this.value)">
                     <option value="EN">EN</option><option value="ES">ES</option><option value="JA">JA</option>
                 </select>
-                <button class="btn-history" onclick="openHistory()">📦 My Skin Plan</button>
+                <button class="btn-history" onclick="openHistory()">📦 My Routine</button>
             </div>
         </header>
 
@@ -272,7 +272,7 @@
                 <button type="button" class="btn-tool highlight" onclick="generateBeforeAfter()">📸 Before / After Photos</button>
             </div>
 
-            <div class="section-title">Primary Prescription</div>
+            <div class="section-title">MY K-BEAUTY ROUTINE</div>
             <div class="product-card">
                 <div class="product-img">🍀</div>
                 <div class="product-info">
@@ -401,7 +401,7 @@
 
     <div id="modal-history" class="overlay-modal">
         <div class="modal-card">
-            <h3 style="font-size:18px; font-weight:800; margin-bottom:6px;">📦 My Skin Plan & 1-Click Reorder</h3>
+            <h3 style="font-size:18px; font-weight:800; margin-bottom:6px;">📦 My Routine & 1-Click Reorder</h3>
             <p style="font-size:12px; color:#64748b; margin-bottom:14px;">Saved prescriptions for you, your family, and friends.</p>
             <div id="history-list-container"></div>
             <button type="button" class="btn-retake" onclick="closeModals()">Close</button>
@@ -810,7 +810,7 @@
             `).join('');
         }
 
-        function highlightQuizOpt(input) {
+                function highlightQuizOpt(input) {
             const group = input.closest('div');
             if (!group) return;
             group.querySelectorAll('.q-pill').forEach(span => {
@@ -821,9 +821,9 @@
             const active = input.nextElementSibling;
             if (!active) return;
             if (input.value === '0') {
-                active.style.background = '#f1f5f9';
-                active.style.borderColor = '#94a3b8';
-                active.style.color = '#475569';
+                active.style.background = '#475569';
+                active.style.borderColor = '#334155';
+                active.style.color = '#ffffff';
             } else {
                 active.style.background = '#eef2ff';
                 active.style.borderColor = '#4f46e5';
@@ -839,16 +839,29 @@
                 if (item.k && val > 0) totals[item.k] += val;
             });
             const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-            if (sorted[0] && sorted[0][1] > 0) {
-                const topConcern = sorted[0][0];
-                document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-                    if (cb.value === topConcern) cb.checked = true;
-                });
-            }
+            const topConcern = sorted[0] && sorted[0][1] > 0 ? sorted[0][0] : 'Dryness';
+
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                if (cb.value === topConcern) cb.checked = true;
+            });
+
+            const profile = readAdvisorProfile();
+            aiResultMetrics = {
+                score: null,
+                red: null,
+                blue: null,
+                green: null,
+                profile,
+                photo: null,
+                isRealAi: false
+            };
+
             if (typeof closeModals === 'function') closeModals();
-            if (typeof startAnalysisProcess === 'function') startAnalysisProcess();
+            syncProfileContact();
+            renderReport();
         }
 
+        
         function buildSixStepRoutine(heroProductName) {
             const isAmpouleOrSerum = /ampoule|serum/i.test(heroProductName);
             const isCream = /cream/i.test(heroProductName);
@@ -913,7 +926,8 @@
             });
 
             if (typeof emailjs === 'undefined') return;
-            const currentScore = aiResultMetrics.score != null ? `${aiResultMetrics.score} / 100` : 'Not measured (30-Second Skin Quiz)';
+            const currentScore = aiResultMetrics.score != null ? `${aiResultMetrics.score}` : 'Not measured (30-Second Skin Quiz)';
+            
             const profileSummary = [profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'Personalized Profile';
 
             const fullRoutineText = buildSixStepRoutine(prodName)
@@ -1028,19 +1042,18 @@
             document.getElementById('btn-buy-now').innerText = `Buy Now - $${totalPrice.toFixed(2)} (결제하기)`;
         }
 
-                function savePrescriptionImage() {
+        function savePrescriptionImage() {
             const canvas = document.getElementById('export-canvas');
             canvas.width = 720;
-            canvas.height = 1140;
+            canvas.height = 1280;
             const ctx = canvas.getContext('2d');
 
             const profile = aiResultMetrics.profile || readAdvisorProfile();
-            const currentScore = aiResultMetrics.score ?? 90;
+            const hasScore = aiResultMetrics.isRealAi && aiResultMetrics.score != null;
             const prodName = document.getElementById('main-product-name').innerText;
             const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            const profileSummary = [profile.target, profile.ageGroup, profile.skinTone].filter(Boolean).join(' • ') || 'For Me';
+            const profileSummary = [profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'Personalized Profile';
 
-            // 긴 문장 자동 줄바꿈 도우미 함수
             function drawWrappedText(text, x, startY, maxWidth, lineHeight) {
                 const words = text.split(' ');
                 let line = '';
@@ -1061,20 +1074,23 @@
 
             // 1. 전체 배경 & 상단 보라색 헤더
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, 720, 1140);
+            ctx.fillRect(0, 0, 720, 1280);
             ctx.fillStyle = '#5b21b6';
             ctx.fillRect(0, 0, 720, 150);
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 38px sans-serif';
-            ctx.fillText('Skintic AI Skin Report', 40, 75);
+            ctx.font = 'bold 34px sans-serif';
+            ctx.fillText('Skintic AI K-Beauty Skin Report', 40, 75);
             ctx.font = '20px sans-serif';
             ctx.fillStyle = '#ede9fe';
-            ctx.fillText(`${dateStr}  |  Skin Score: ${currentScore} / 100`, 40, 115);
+            const headerSub = hasScore
+                ? `${dateStr}  |  Skin Score: ${aiResultMetrics.score} / 100`
+                : `${dateStr}  |  30-Second Skin Quiz`;
+            ctx.fillText(headerSub, 40, 115);
 
-            let curY = 205;
+            let curY = 200;
 
-            // 2. Skin profile 섹션
+            // 2. Skin profile 섹션 (For Me 제거)
             ctx.fillStyle = '#6d28d9';
             ctx.font = 'bold 23px sans-serif';
             ctx.fillText('Skin profile', 40, curY);
@@ -1082,7 +1098,7 @@
             ctx.fillStyle = '#1e293b';
             ctx.font = '21px sans-serif';
             ctx.fillText(profileSummary, 40, curY);
-            curY += 54;
+            curY += 50;
 
             // 3. Skin analysis 섹션
             ctx.fillStyle = '#6d28d9';
@@ -1091,45 +1107,47 @@
             curY += 34;
             ctx.fillStyle = '#1e293b';
             ctx.font = '20px sans-serif';
-            ctx.fillText(`Overall Skin Score — ${currentScore}/100`, 40, curY); curY += 30;
-            ctx.fillText(`Redness intensity — ${aiResultMetrics.red ?? 48}/100`, 40, curY); curY += 30;
-            ctx.fillText(`Moisture balance — ${aiResultMetrics.blue ?? 52}/100`, 40, curY); curY += 30;
-            ctx.fillText(`Visible pores index — ${aiResultMetrics.green ?? 44}/100`, 40, curY);
-            curY += 54;
+            if (hasScore) {
+                ctx.fillText(`Overall Skin Score — ${aiResultMetrics.score}/100`, 40, curY); curY += 30;
+                ctx.fillText(`Redness intensity — ${aiResultMetrics.red ?? '—'}/100`, 40, curY); curY += 30;
+                ctx.fillText(`Moisture balance — ${aiResultMetrics.blue ?? '—'}/100`, 40, curY); curY += 30;
+                ctx.fillText(`Visible pores index — ${aiResultMetrics.green ?? '—'}/100`, 40, curY);
+            } else {
+                ctx.fillText('Mode — 30-Second Skin Quiz Assessment', 40, curY);
+            }
+            curY += 50;
 
-            // 4. Skincare advice 섹션 (이메일과 동일한 동적 AI 소견)
+            // 4. Skintic AI Advisor 섹션 (3대 채널 통일)
             ctx.fillStyle = '#6d28d9';
             ctx.font = 'bold 23px sans-serif';
-            ctx.fillText('Skincare advice', 40, curY);
+            ctx.fillText('🤖 Skintic AI Advisor', 40, curY);
             curY += 34;
             ctx.fillStyle = '#1e293b';
             ctx.font = '19px sans-serif';
             const rawAdvice = document.getElementById('ai-advice-text').innerText
                 .replace('⚡ Live AILabTools Engine Connected', '')
                 .replace('⚠️ Questionnaire / Fallback Mode', '')
+                .replace('📝 30-Second Skin Quiz', '')
                 .replace('🤖 Skintic AI Advisor:', '')
                 .trim();
-            curY = drawWrappedText(rawAdvice, 40, curY, 640, 28) + 28;
+            curY = drawWrappedText(rawAdvice, 40, curY, 640, 28) + 24;
 
-            // 5. K-beauty routine 5단계 섹션
+            // 5. My K-Beauty Routine 6단계 섹션 (이메일과 100% 동일)
             ctx.fillStyle = '#6d28d9';
             ctx.font = 'bold 23px sans-serif';
-            ctx.fillText('K-beauty routine', 40, curY);
+            ctx.fillText('My K-Beauty Routine', 40, curY);
             curY += 34;
             ctx.fillStyle = '#1e293b';
-            ctx.font = '19px sans-serif';
-            const routineSteps = [
-                'Cleanser — Beauty of Joseon Green Plum Refreshing Cleanser',
-                'Toner — Anua Heartleaf 77% Soothing Toner',
-                `Ampoule / Serum — ${prodName}`,
-                'Cream — Anua 3 Ceramide Panthenol Moisture Barrier Cream',
-                'Sunscreen — Beauty of Joseon Relief Sun: Rice + Probiotics'
-            ];
+            ctx.font = '18px sans-serif';
+            const routineSteps = buildSixStepRoutine(prodName).map(
+                step => `${step.n}. ${step.label} — ${step.product} (${step.when})`
+            );
             routineSteps.forEach(step => {
-                curY = drawWrappedText(step, 40, curY, 640, 27) + 4;
+                curY = drawWrappedText(step, 40, curY, 640, 26) + 4;
             });
-            curY += 26;
+            curY += 22;
 
+      
             // 6. Hero Product & Disclaimer 섹션
             ctx.fillStyle = '#6d28d9';
             ctx.font = 'bold 23px sans-serif';
