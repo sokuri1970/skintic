@@ -750,7 +750,15 @@
         }
 
         
+        function syncLeadToSupabase(payload) {
+            fetch('/api/save-lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).catch(err => console.warn('DB sync skipped:', err));
+        }
 
+        
        function sendReportEmail(targetEmail, prodName, adviceText) {
             if (!targetEmail || typeof emailjs === 'undefined') return;
             const profile = aiResultMetrics.profile || readAdvisorProfile();
@@ -780,6 +788,17 @@
                 }, function(error) {
                     console.log('Email Send Error:', error);
                 });
+
+              syncLeadToSupabase({
+                event_type: 'lead',
+                email: targetEmail,
+                gender: profile.gender || null,
+                age_group: profile.ageGroup || null,
+                skin_tone: profile.skinTone || null,
+                skin_score: aiResultMetrics.score ?? null,
+                recommended_product: prodName
+            });
+ 
         }
 
 
@@ -1078,9 +1097,34 @@
                                 purchase_units: [{ amount: { value: totalPrice.toFixed(2) } }]
                             });
                         },
+                        
                         onApprove: function(data, actions) {
                             return actions.order.capture().then(function(details) {
                                 alert('Payment Approved! Thank you, ' + details.payer.name.given_name);
+
+                                // ▼ Supabase 중앙 DB에 주문 내역 자동 전송 ▼
+                                const shipEmail = document.getElementById('ship-email')?.value || userEmail || '';
+                                const shipName = document.getElementById('ship-name')?.value || (details.payer?.name?.given_name || '');
+                                const shipCountry = document.getElementById('ship-country')?.value || '';
+                                const shipAddr = document.getElementById('ship-address')?.value || '';
+                                const profile = aiResultMetrics.profile || readAdvisorProfile();
+
+                                if (shipEmail) {
+                                    syncLeadToSupabase({
+                                        event_type: 'order',
+                                        name: shipName,
+                                        email: shipEmail,
+                                        gender: profile.gender || null,
+                                        age_group: profile.ageGroup || null,
+                                        skin_tone: profile.skinTone || null,
+                                        skin_score: aiResultMetrics.score ?? null,
+                                        country: shipCountry,
+                                        shipping_address: { address: shipAddr, country: shipCountry },
+                                        recommended_product: currentProductName,
+                                        total_usd: totalPrice,
+                                        order_details: { paypal_order_id: data.orderID, addon_added: isAddonAdded, status: 'COMPLETED' }
+                                    });
+                                }
                                 completePayment();
                             });
                         }
