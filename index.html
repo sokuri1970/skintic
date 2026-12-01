@@ -759,6 +759,8 @@
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) {
                     alert('Supabase Error (' + res.status + '): ' + (data.error || JSON.stringify(data)));
+                }  else {
+                    alert('✅ DB Saved! ID: ' + data.id);
                 }
             } catch (err) {
                 alert('Network Error: ' + err.message);
