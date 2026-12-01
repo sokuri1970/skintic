@@ -156,6 +156,18 @@
 
             <section class="profile-card" aria-labelledby="profile-heading">
                 <h2 id="profile-heading">Your skin profile</h2>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+                    <div>
+                        <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:6px;">Name</label>
+                        <input type="text" id="profile-name" placeholder="Your name" style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:14px; box-sizing:border-box;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:6px;">Email</label>
+                        <input type="email" id="profile-email" placeholder="you@example.com" style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:14px; box-sizing:border-box;">
+                    </div>
+                </div>
+
                 
                 <fieldset>
                     <legend>Age Group</legend>
@@ -229,7 +241,7 @@
             
             <div class="report-header">
                 <div>
-                    <div class="report-title">Skin Analysis Report</div>
+                    <div class="report-title">Skintic AI K-Beauty Skin Report</div>
                     <span class="target-tag" id="report-target-badge">For Me • Glass Skin Potential</span>
                 </div>
                 <div class="score-badge">68<span class="score-sub">Skin Score</span></div>
@@ -351,7 +363,7 @@
     <div id="modal-loading" class="overlay-modal">
         <div class="modal-card">
             <div class="spinner"></div>
-            <h3 style="font-size:16px; font-weight:800; color:#0f172a;">📸 Analyzing Skin Profile...</h3>
+            <h3 style="font-size:16px; font-weight:800; color:#0f172a;">✨ Analyzing your skin with Skintic AI...</h3>
             <p style="font-size:12px; color:#64748b; margin-top:6px;">Matching skin barrier metrics & K-beauty ingredients.</p>
         </div>
     </div>
@@ -655,9 +667,10 @@
 
             document.getElementById('modal-loading').style.display = 'flex';
             setTimeout(() => {
-                document.getElementById('modal-loading').style.display = 'none';
-                if (userEmail) renderReport();
-                else document.getElementById('modal-email').style.display = 'flex';
+                document.getElementById('modal-loading').style.display = 'none';                
+                syncProfileContact();
+                renderReport();
+                
             }, 2200);
         }
 
@@ -730,8 +743,11 @@
                     isRealAi: true
                 };
 
-                if (userEmail) renderReport();
-                else document.getElementById('modal-email').style.display = 'flex';
+            syncProfileContact();
+            renderReport();
+
+
+                
             } catch (err) {
                 aiResultMetrics = { score: null, red: null, blue: null, green: null, profile, photo: null, isRealAi: false };
                 const message = err instanceof TypeError
@@ -757,7 +773,7 @@
             }
         }
 
-        const SURVEY_ITEMS = [
+            const SURVEY_ITEMS = [
             { t: "How tight does your skin feel 2 hours after washing?", k: "Dryness" },
             { t: "How oily do your forehead and nose look by afternoon?", k: "Oiliness" },
             { t: "How often have you had breakouts in the past month?", k: "Redness" },
@@ -787,7 +803,7 @@
                         `).join('')}
                         <label style="cursor:pointer;">
                             <input type="radio" name="q${i}" value="0" checked style="display:none;" onchange="highlightQuizOpt(this)">
-                            <span class="q-pill" style="display:block; text-align:center; padding:8px 0; border:1.5px solid #cbd5e1; border-radius:10px; font-size:12.5px; font-weight:600; color:#64748b; background:#f8fafc;">Skip</span>
+                            <span class="q-pill" style="display:block; text-align:center; padding:8px 0; border:1.5px solid #94a3b8; border-radius:10px; font-size:12.5px; font-weight:600; color:#475569; background:#f1f5f9;">Skip</span>
                         </label>
                     </div>
                 </div>
@@ -796,12 +812,14 @@
 
         function highlightQuizOpt(input) {
             const group = input.closest('div');
+            if (!group) return;
             group.querySelectorAll('.q-pill').forEach(span => {
                 span.style.background = '#fff';
                 span.style.borderColor = '#e2e8f0';
                 span.style.color = '#334155';
             });
             const active = input.nextElementSibling;
+            if (!active) return;
             if (input.value === '0') {
                 active.style.background = '#f1f5f9';
                 active.style.borderColor = '#94a3b8';
@@ -820,13 +838,14 @@
                 const val = picked ? Number(picked.value) : 0;
                 if (item.k && val > 0) totals[item.k] += val;
             });
-            const topConcern = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
-            if (topConcern && topConcern[1] > 0) {
+            const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+            if (sorted[0] && sorted[0][1] > 0) {
+                const topConcern = sorted[0][0];
                 document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-                    if (cb.value === topConcern[0]) cb.checked = true;
+                    if (cb.value === topConcern) cb.checked = true;
                 });
             }
-            if (typeof closeQuizModal === 'function') closeQuizModal();
+            if (typeof closeModals === 'function') closeModals();
             if (typeof startAnalysisProcess === 'function') startAnalysisProcess();
         }
 
@@ -843,16 +862,49 @@
             ];
         }
 
+        function syncProfileContact() {
+            const nameVal = (document.getElementById('profile-name')?.value || '').trim();
+            const emailVal = (document.getElementById('profile-email')?.value || '').trim();
+            if (emailVal) {
+                userEmail = emailVal;
+                localStorage.setItem('skintic_email', emailVal);
+            }
+            if (nameVal) {
+                localStorage.setItem('skintic_name', nameVal);
+                const shipNameEl = document.getElementById('ship-name');
+                if (shipNameEl && !shipNameEl.value) shipNameEl.value = nameVal;
+            }
+            if (emailVal) {
+                const shipEmailEl = document.getElementById('ship-email');
+                if (shipEmailEl && !shipEmailEl.value) shipEmailEl.value = emailVal;
+            }
+            return { name: nameVal, email: emailVal };
+        }
+
         document.addEventListener('DOMContentLoaded', buildSurvey);
 
+        async function syncLeadToSupabase(payload) {
+            try {
+                await fetch('/api/save-lead', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                console.warn('DB sync skipped:', err);
+            }
+        }
 
-         function sendReportEmail(targetEmail, prodName, adviceText) {
-            if (!targetEmail) return;
+        function sendReportEmail(targetEmail, prodName, adviceText) {
+            const contact = syncProfileContact();
+            const finalEmail = (targetEmail || contact.email || '').trim();
+            if (!finalEmail) return;
             const profile = aiResultMetrics.profile || readAdvisorProfile();
 
             syncLeadToSupabase({
                 event_type: 'lead',
-                email: targetEmail,
+                name: contact.name || null,
+                email: finalEmail,
                 gender: profile.gender || null,
                 age_group: profile.ageGroup || null,
                 skin_tone: profile.skinTone || null,
@@ -869,7 +921,7 @@
                 .join('\n');
 
             const templateParams = {
-                to_email: targetEmail,
+                to_email: finalEmail,
                 target_person: profileSummary,
                 skin_score: currentScore,
                 product_name: prodName,
