@@ -272,29 +272,68 @@
                 <button type="button" class="btn-tool highlight" onclick="generateBeforeAfter()">📸 Before / After Photos</button>
             </div>
 
-            <div class="section-title">MY K-BEAUTY ROUTINE</div>
-            <div class="product-card">
-                <div class="product-img">🍀</div>
-                <div class="product-info">
-                    <div class="product-step">Hero Product</div>
-                    <div class="product-name" id="main-product-name">SKIN1004 센텔라 앰플 (100ml)</div>
-
+            
+                <div style="margin-top:20px;">
+                <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#6d28d9; margin-bottom:10px;">
+                    ⭐ HERO PRODUCT &amp; RECOMMENDED OPTION
                 </div>
-                <div class="product-price">$22.00</div>
+
+                <!-- 1. Hero Product (기본 체크) -->
+                <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; background:#f5f3ff; border:2px solid #7c3aed; border-radius:14px; padding:14px; margin-bottom:10px; cursor:pointer;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <input type="checkbox" id="chk-hero" checked onchange="recalcRoutineCart()" style="width:20px; height:20px; accent-color:#6d28d9; cursor:pointer;">
+                        <div>
+                            <span style="display:inline-block; background:#6d28d9; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; margin-bottom:4px;">HERO MATCH</span>
+                            <div id="main-product-name" style="font-size:14.5px; font-weight:800; color:#0f172a;">SKIN1004 Madagascar Centella Ampoule</div>
+                            <div id="main-product-desc" style="font-size:12px; color:#475569; margin-top:2px;">Targeted calming &amp; barrier care</div>
+                        </div>
+                    </div>
+                    <div id="main-product-price" style="font-size:15px; font-weight:800; color:#6d28d9; white-space:nowrap;">$22.00</div>
+                </label>
+
+                <!-- 2. Recommended Option (1개만 제시 - 선택 장애 방지) -->
+                <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:14px; padding:14px; margin-bottom:20px; cursor:pointer;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <input type="checkbox" id="chk-option" onchange="recalcRoutineCart()" style="width:20px; height:20px; accent-color:#6d28d9; cursor:pointer;">
+                        <div>
+                            <span style="display:inline-block; background:#e2e8f0; color:#334155; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; margin-bottom:4px;">RECOMMENDED OPTION</span>
+                            <div id="option-product-name" style="font-size:14px; font-weight:700; color:#0f172a;">Anua Heartleaf 77% Soothing Toner</div>
+                            <div id="option-product-desc" style="font-size:12px; color:#64748b; margin-top:2px;">Soothing &amp; hydration boost</div>
+                        </div>
+                    </div>
+                    <div id="option-product-price" style="font-size:14.5px; font-weight:800; color:#0f172a; white-space:nowrap;">+$16.00</div>
+                </label>
+
+                <!-- 3. 6단계 K-뷰티 루틴별 1가지씩만 진열 (개별 체크 ➔ 장바구니 반영) -->
+                <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#0f172a; margin-bottom:6px;">
+                    📋 COMPLETE YOUR 6-STEP K-BEAUTY ROUTINE
+                </div>
+                <p style="font-size:12px; color:#64748b; margin:0 0 10px;">
+                    Check any steps you need to add them directly to your cart.
+                </p>
+                <div id="six-step-cart-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:18px;"></div>
+
+                <!-- 4. 실시간 장바구니 요약 바 & 통합 결제 진입 버튼 -->
+                <div style="background:#0f172a; color:#fff; border-radius:16px; padding:14px 16px; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <div>
+                            <div style="font-size:11px; color:#94a3b8; font-weight:700;">🛒 YOUR ROUTINE CART</div>
+                            <div id="cart-summary-label" style="font-size:13px; font-weight:700; color:#f8fafc; margin-top:2px;">1 item selected</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:11px; color:#94a3b8;">FREE Global Shipping</div>
+                            <div id="cart-total-display" style="font-size:18px; font-weight:800; color:#a78bfa;">$22.00</div>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-proceed-checkout" class="btn-primary" onclick="proceedCartToCheckout()" style="width:100%; background:#7c3aed; border:none; padding:14px; font-size:15px; font-weight:800;">
+                        Proceed to Checkout ($22.00) →
+                    </button>
+                </div>
+
+                <button type="button" class="btn-retake" onclick="resetToHome()" style="width:100%;">🔄 Retake Photo / New Scan</button>
             </div>
-
-            <label class="upsell-card">
-                <input type="checkbox" id="upsell-check" onchange="updateTotalPrice()">
-                <div class="upsell-text">
-                    <strong>Add Anua Heartleaf 77 Soothing Toner</strong><br>
-                    Lightweight hydration • +$16.00
-                </div>
-            </label>
-
-            <button type="button" class="btn-primary" id="btn-buy-now" onclick="goToCheckout()">Buy Now - $22.00 </button>
-            <button type="button" class="btn-retake" onclick="goHome()">🔄 Retake Photo / Scan Another Person</button>
-        </div>
-
+ 
+        
         <div id="view-checkout" class="page-view">
             <h2 style="font-size:20px; font-weight:800; margin-bottom:16px;">Global Shipping & Checkout</h2>
             <div class="form-group"><label>Full Name *</label><input type="text" id="ship-name" placeholder="e.g. Jane Doe"></div>
@@ -695,9 +734,7 @@
             });
         }
 
-
-
-        
+      
          async function runRealAiAnalysis(base64Img) {
             const profile = readAdvisorProfile();
             selectedTarget = profile.target || '';
@@ -713,9 +750,6 @@
                     body: JSON.stringify({ image: optimizedImg })
                 });
 
-      
-
-                
                 const json = await res.json().catch(() => ({}));
                 const m = json.metrics;
 
@@ -872,6 +906,121 @@
             ];
         }
 
+        const ROUTINE_CART_CATALOG = [
+            { step: 1, role: 'Cleanser', when: 'Morning & Night', name: 'Beauty of Joseon Green Plum Refreshing Cleanser', price: 14.00 },
+            { step: 2, role: 'Toner', when: 'Morning & Night', name: 'Anua Heartleaf 77% Soothing Toner', price: 16.00 },
+            { step: 3, role: 'Ampoule / Serum', when: 'Morning & Night', name: 'SKIN1004 Madagascar Centella Ampoule', price: 22.00 },
+            { step: 4, role: 'Lotion', when: 'Morning & Night', name: 'Lightweight Balancing Emulsion', price: 18.00 },
+            { step: 5, role: 'Cream', when: 'Night (Morning Optional)', name: 'Anua 3 Ceramide Panthenol Moisture Barrier Cream', price: 21.00 },
+            { step: 6, role: 'Sunscreen', when: 'Morning Only (Last Step)', name: 'Beauty of Joseon Relief Sun: Rice + Probiotics', price: 17.00 }
+        ];
+
+        let selectedCartItems = [];
+
+        function renderRoutineCartUI() {
+            const heroName = (document.getElementById('main-product-name')?.innerText || 'SKIN1004 Madagascar Centella Ampoule').trim();
+            const isHeroToner = /toner|heartleaf/i.test(heroName);
+
+            const optNameEl = document.getElementById('option-product-name');
+            const optDescEl = document.getElementById('option-product-desc');
+            const optPriceEl = document.getElementById('option-product-price');
+            if (optNameEl) {
+                if (isHeroToner) {
+                    optNameEl.innerText = 'SKIN1004 Madagascar Centella Ampoule';
+                    if (optDescEl) optDescEl.innerText = 'Calming & barrier care';
+                    if (optPriceEl) optPriceEl.innerText = '+$22.00';
+                } else {
+                    optNameEl.innerText = 'Anua Heartleaf 77% Soothing Toner';
+                    if (optDescEl) optDescEl.innerText = 'Soothing & hydration boost';
+                    if (optPriceEl) optPriceEl.innerText = '+$16.00';
+                }
+            }
+
+            const listEl = document.getElementById('six-step-cart-list');
+            if (listEl) {
+                listEl.innerHTML = ROUTINE_CART_CATALOG.map(item => {
+                    const isSameAsHero = item.name.toLowerCase() === heroName.toLowerCase();
+                    return `
+                        <label style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:11px 12px; cursor:pointer;">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <input type="checkbox" class="chk-step-item" data-name="${item.name}" data-price="${item.price}" onchange="recalcRoutineCart()" style="width:18px; height:18px; accent-color:#6d28d9; cursor:pointer;">
+                                <div>
+                                    <div style="font-size:11px; font-weight:800; color:#6d28d9;">Step ${item.step} · ${item.role} <span style="color:#64748b; font-weight:600;">(${item.when})</span></div>
+                                    <div style="font-size:13px; font-weight:700; color:#0f172a; margin-top:1px;">${item.name}${isSameAsHero ? ' <span style="font-size:10px; color:#7c3aed;">(Hero)</span>' : ''}</div>
+                                </div>
+                            </div>
+                            <div style="font-size:13.5px; font-weight:800; color:#0f172a; white-space:nowrap;">$${item.price.toFixed(2)}</div>
+                        </label>
+                    `;
+                }).join('');
+            }
+            recalcRoutineCart();
+        }
+
+        function recalcRoutineCart() {
+            const items = [];
+            const heroChecked = document.getElementById('chk-hero')?.checked;
+            if (heroChecked) {
+                const hName = document.getElementById('main-product-name')?.innerText.trim() || 'Hero Product';
+                const hPriceText = document.getElementById('main-product-price')?.innerText.replace(/[^0-9.]/g, '') || '22';
+                items.push({ name: hName, price: parseFloat(hPriceText) || 22.00 });
+            }
+
+            const optChecked = document.getElementById('chk-option')?.checked;
+            if (optChecked) {
+                const oName = document.getElementById('option-product-name')?.innerText.trim() || 'Recommended Option';
+                const oPriceText = document.getElementById('option-product-price')?.innerText.replace(/[^0-9.]/g, '') || '16';
+                items.push({ name: oName, price: parseFloat(oPriceText) || 16.00 });
+            }
+
+            document.querySelectorAll('.chk-step-item:checked').forEach(cb => {
+                items.push({
+                    name: cb.getAttribute('data-name'),
+                    price: parseFloat(cb.getAttribute('data-price')) || 18.00
+                });
+            });
+
+            selectedCartItems = items;
+            totalPrice = items.reduce((sum, it) => sum + it.price, 0);
+
+            const countLabel = document.getElementById('cart-summary-label');
+            const totalDisp = document.getElementById('cart-total-display');
+            const btnCheckout = document.getElementById('btn-proceed-checkout');
+
+            if (countLabel) countLabel.innerText = items.length === 1 ? '1 item selected' : `${items.length} items selected`;
+            if (totalDisp) totalDisp.innerText = `$${totalPrice.toFixed(2)}`;
+            if (btnCheckout) {
+                btnCheckout.innerText = items.length > 0
+                    ? `Proceed to Checkout ($${totalPrice.toFixed(2)}) →`
+                    : 'Select at least 1 product to checkout';
+                btnCheckout.disabled = items.length === 0;
+                btnCheckout.style.opacity = items.length === 0 ? '0.5' : '1';
+            }
+        }
+
+        function proceedCartToCheckout() {
+            if (selectedCartItems.length === 0) return;
+            recalcRoutineCart();
+            if (typeof goToCheckout === 'function') goToCheckout();
+
+            // 결제(Checkout) 화면 요약 영수증에도 선택한 모든 품목과 총액 자동 반영
+            const checkoutItemsBox = document.getElementById('checkout-items-list');
+            if (checkoutItemsBox) {
+                checkoutItemsBox.innerHTML = selectedCartItems.map(it => `
+                    <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; color:#1e293b;">
+                        <span>• ${it.name}</span>
+                        <strong>$${it.price.toFixed(2)}</strong>
+                    </div>
+                `).join('');
+            }
+            const checkoutTotalEl = document.getElementById('checkout-total-price');
+            if (checkoutTotalEl) checkoutTotalEl.innerText = `$${totalPrice.toFixed(2)}`;
+        }
+
+
+
+
+        
         function syncProfileContact() {
             const nameVal = (document.getElementById('profile-name')?.value || '').trim();
             const emailVal = (document.getElementById('profile-email')?.value || '').trim();
@@ -1039,6 +1188,7 @@
                 if (document.getElementById('bar-blue')) document.getElementById('bar-blue').style.width = `${aiResultMetrics.blue ?? 52}%`;
                 if (document.getElementById('bar-green')) document.getElementById('bar-green').style.width = `${aiResultMetrics.green ?? 44}%`;
             }, 150);
+             renderRoutineCartUI(); 
         }
                      
         function updateTotalPrice() {
