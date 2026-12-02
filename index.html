@@ -931,8 +931,9 @@
             const profileSummary = [profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'Personalized Profile';
 
             const fullRoutineText = buildSixStepRoutine(prodName)
-                .map(step => `${step.n}. ${step.label} — ${step.product} (${step.when})`)
-                .join('\n');
+                .map(step => `${step.n}. ${step.label}: ${step.product}\n   └ Usage: ${step.when}`)
+                .join('\n\n');
+
 
             const templateParams = {
                 to_email: finalEmail,
