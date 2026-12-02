@@ -1007,7 +1007,7 @@
             if (shipNameEl && savedName && !shipNameEl.value) shipNameEl.value = savedName;
             if (shipEmailEl && savedEmail && !shipEmailEl.value) shipEmailEl.value = savedEmail;
 
-            const itemNames = selectedCartItems.map(it => `${it.name} ($${it.price.toFixed(2)})`).join(' + ');
+            const itemNames = selectedCartItems.map(it => it.name).join(' + ');
             const nameEl = document.getElementById('summary-item-name');
             const priceEl = document.getElementById('summary-item-price');
             const totalEl = document.getElementById('summary-total-price');
