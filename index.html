@@ -267,9 +267,10 @@
                 "현재 피부 장벽이 약해져 외부 자극으로 인한 홍조 지수가 높습니다. 진정 효과가 뛰어난 병풀(Centella) 단일 성분 집중 케어를 권장합니다."
             </div>
 
-           <div class="tools-grid">
+            <div style="margin-top:12px;">
             <button type="button" class="btn-tool" style="width:100%;" onclick="savePrescriptionImage()">📥 Save AI Skin Report</button>
-           </div>
+            </div>
+
 
             
                 <div style="margin-top:20px;">
@@ -1006,25 +1007,18 @@
             if (shipNameEl && savedName && !shipNameEl.value) shipNameEl.value = savedName;
             if (shipEmailEl && savedEmail && !shipEmailEl.value) shipEmailEl.value = savedEmail;
 
-            const checkoutItemsBox = document.getElementById('checkout-items-list');
-            if (checkoutItemsBox) {
-                checkoutItemsBox.innerHTML = selectedCartItems.map(it => `
-                    <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; color:#1e293b;">
-                        <span>• ${it.name}</span>
-                        <strong>$${it.price.toFixed(2)}</strong>
-                    </div>
-                `).join('');
-            }
-            const checkoutTotalEl = document.getElementById('checkout-total-price');
-            if (checkoutTotalEl) checkoutTotalEl.innerText = `$${totalPrice.toFixed(2)}`;
+            const itemNames = selectedCartItems.map(it => `${it.name} ($${it.price.toFixed(2)})`).join(' + ');
+            const nameEl = document.getElementById('summary-item-name');
+            const priceEl = document.getElementById('summary-item-price');
+            const totalEl = document.getElementById('summary-total-price');
 
-            if (typeof switchView === 'function') switchView('checkout');
-            if (typeof renderPayPalButtons === 'function') renderPayPalButtons();
+            if (nameEl) nameEl.innerText = itemNames;
+            if (priceEl) priceEl.innerText = `$${totalPrice.toFixed(2)}`;
+            if (totalEl) totalEl.innerText = `$${totalPrice.toFixed(2)}`;
+
+            switchView('checkout');
+            if (typeof renderPayPalButton === 'function') renderPayPalButton();
         }
-
-
-
-
 
         
         function syncProfileContact() {
@@ -1110,8 +1104,6 @@
                     console.log('Email Send Error:', error);
                 });
         }
-
-
 
 
         function unlockReport(withEmail) {
@@ -1219,9 +1211,9 @@
             const userName = (localStorage.getItem('skintic_name') || '').trim();
             const profileSummary = [userName, profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'Personalized Profile';
 
-            function drawWrappedText(text, x, startY, maxWidth, lineHeight) {
-                const words = text.split(' ');
-                let line = '';
+        function drawWrappedText(text, x, startY, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
                 let y = startY;
                 for (let n = 0; n < words.length; n++) {
                     const testLine = line + words[n] + ' ';
@@ -1362,16 +1354,23 @@
             alert(`📸 [Before / After Tracker Ready]\n\n• Date Stamp: BEFORE (${day1Date}) vs AFTER (${todayDate})\n• Verified by: Skintic (skintic.ai)\n\n※ Submit a 2-week follow-up scan to unlock 20% OFF your next routine!`);
         }
 
-        function goToCheckout() {
-            if (userEmail) document.getElementById('ship-email').value = userEmail;
-            const isUpsell = document.getElementById('upsell-check').checked;
-            document.getElementById('summary-item-name').innerText = document.getElementById('main-product-name').innerText +
-                (isUpsell ? ' + ' + advisorProducts.toner[0] : '');
-            document.getElementById('summary-item-price').innerText = `$${totalPrice.toFixed(2)}`;
-            document.getElementById('summary-total-price').innerText = `$${totalPrice.toFixed(2)}`;
-           
+          function goToCheckout() {
+            if (selectedCartItems && selectedCartItems.length > 0) {
+                proceedCartToCheckout();
+                return;
+            }
+            const savedName = localStorage.getItem('skintic_name') || '';
+            const savedEmail = localStorage.getItem('skintic_email') || userEmail || '';
+            if (document.getElementById('ship-name') && savedName) document.getElementById('ship-name').value = savedName;
+            if (document.getElementById('ship-email') && savedEmail) document.getElementById('ship-email').value = savedEmail;
+
+            const prodName = document.getElementById('main-product-name')?.innerText || 'K-Beauty Routine';
+            if (document.getElementById('summary-item-name')) document.getElementById('summary-item-name').innerText = prodName;
+            if (document.getElementById('summary-item-price')) document.getElementById('summary-item-price').innerText = `$${totalPrice.toFixed(2)}`;
+            if (document.getElementById('summary-total-price')) document.getElementById('summary-total-price').innerText = `$${totalPrice.toFixed(2)}`;
+
             switchView('checkout');
-            renderPayPalButton();
+            if (typeof renderPayPalButton === 'function') renderPayPalButton();
         }
 
         function completePayment() {
