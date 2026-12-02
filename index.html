@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Skintic - 1-Second AI K-Beauty Solution (skinmatch.kr)</title>
+    <title>Skintic - 1-Second AI K-Beauty Solution (skintic.ai)</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body { background: #f1f5f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
@@ -343,7 +343,7 @@
                 <span onclick="showLegal('Privacy Policy (No Server Photo Storage)')">Privacy Policy</span> |
                 <span onclick="showLegal('Refund & Shipping Policy')">Refund Policy</span>
             </div>
-            <p style="margin-top:6px;">© 2026 Skintic (AI SkinMatch) - skinmatch.kr</p>
+            <p style="margin-top:6px;">© 2026 Skintic (AI SkinMatch) - skintic.ai</p>
         </footer>
     </div>
 
@@ -380,7 +380,6 @@
     </div>
 
     <div id="modal-quiz" class="overlay-modal">
-
         <div class="modal-card" style="text-align:left; max-width:440px; width:92%; max-height:85vh; overflow-y:auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">📝 30-Second Skin Quiz</h3>
@@ -394,9 +393,7 @@
                 <button type="button" class="btn-primary" onclick="submitTwelveStepQuiz()">See My K-Beauty Routine →</button>
                 <button type="button" class="btn-retake" onclick="closeModals()">Cancel</button>
             </div>
-        </div>
-
-        
+        </div>        
     </div>
 
     <div id="modal-history" class="overlay-modal">
@@ -412,7 +409,7 @@
 
     <script>
         let currentStep = 'home';
-        let selectedTarget = 'For Me';
+        let selectedTarget = '';
         let userEmail = '';
         let totalPrice = 22.00;
 
@@ -609,7 +606,7 @@
             const pregnancy = document.getElementById('profile-pregnancy').checked;
             const medication = document.getElementById('profile-medication').checked;
             return {
-                target: checkedValue('profile-target') || 'For Me',
+                target: checkedValue('profile-target') || '',
                 ageGroup: checkedValue('profile-age'),
                 gender: checkedValue('profile-gender'),
                 skinTone: checkedValue('profile-tone'),
@@ -703,7 +700,7 @@
         
          async function runRealAiAnalysis(base64Img) {
             const profile = readAdvisorProfile();
-            selectedTarget = profile.target || 'For Me';
+            selectedTarget = profile.target || '';
             const loading = document.getElementById('modal-loading');
             loading.style.display = 'flex';
             const preview = document.getElementById('scan-preview-img');
@@ -1165,7 +1162,7 @@
             curY += 28;
             ctx.fillStyle = '#64748b';
             ctx.font = '17px sans-serif';
-            drawWrappedText('Skintic is not a medical institution or medical device, and does not provide medical advice. Reorder anytime at https://skinmatch.kr', 40, curY, 640, 24);
+            drawWrappedText('Skintic is not a medical institution or medical device, and does not provide medical advice. Reorder anytime at https://skintic.ai', 40, curY, 640, 24);
 
             // 이미지 다운로드 실행
             const link = document.createElement('a');
@@ -1181,7 +1178,7 @@
             let day1Date = new Date().toLocaleDateString('en-US');
             try { day1Date = localStorage.getItem('skintic_day1_date') || day1Date; } catch(e) {}
             const todayDate = new Date().toLocaleDateString('en-US');
-            alert(`📸 [Before / After Tracker Ready]\n\n• Date Stamp: BEFORE (${day1Date}) vs AFTER (${todayDate})\n• Verified by: Skintic (skinmatch.kr)\n\n※ Submit a 2-week follow-up scan to unlock 20% OFF your next routine!`);
+            alert(`📸 [Before / After Tracker Ready]\n\n• Date Stamp: BEFORE (${day1Date}) vs AFTER (${todayDate})\n• Verified by: Skintic (skintic.ai)\n\n※ Submit a 2-week follow-up scan to unlock 20% OFF your next routine!`);
         }
 
         function goToCheckout() {
@@ -1205,11 +1202,18 @@
             switchView('complete');
         }
 
-        function saveRecordToHistory(productName) {
+                function saveRecordToHistory(productName) {
             try {
+                const profile = aiResultMetrics.profile || readAdvisorProfile();
+                const profileSummary = [profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ');
                 let history = JSON.parse(localStorage.getItem('skintic_history') || '[]');
-                history.unshift({ target: selectedTarget, product: productName, date: new Date().toLocaleDateString('en-US'), price: 22.00 });
-                localStorage.setItem('skintic_history', JSON.stringify(history.slice(0, 5)));
+                history.unshift({
+                    profileSummary: profileSummary,
+                    product: productName,
+                    date: new Date().toLocaleDateString('en-US'),
+                    price: 22.00
+                });
+                localStorage.setItem('skintic_history', JSON.stringify(history.slice(0, 30)));
             } catch(e) {}
         }
 
@@ -1218,11 +1222,11 @@
             try { history = JSON.parse(localStorage.getItem('skintic_history') || '[]'); } catch(e) {}
             const container = document.getElementById('history-list-container');
             if (history.length === 0) {
-                container.innerHTML = `<p style="font-size:13px; color:#64748b; padding:20px 0;">No saved prescriptions yet. Run an AI skin scan first!</p>`;
+                container.innerHTML = `<p style="font-size:13px; color:#64748b; padding:20px 0;">No saved K-Beauty routines yet. Run an AI skin scan first!</p>`;
             } else {
                 container.innerHTML = history.map(item => `
                     <div class="history-item">
-                        <div style="font-size:11px; font-weight:800; color:#4f46e5;">[${item.target}] • ${item.date}</div>
+                        <div style="font-size:11px; font-weight:800; color:#4f46e5;">${item.date}${item.profileSummary ? ' • ' + item.profileSummary : ''}</div>
                         <div style="font-size:13px; font-weight:700; color:#0f172a; margin-top:2px;">${item.product}</div>
                         <button type="button" class="btn-reorder" onclick="closeModals(); goToCheckout();">🔄 1-Click Reorder ($${item.price})</button>
                     </div>
@@ -1230,6 +1234,7 @@
             }
             document.getElementById('modal-history').style.display = 'flex';
         }
+
 
         function closeModals() { document.querySelectorAll('.overlay-modal').forEach(m => m.style.display = 'none'); }
         function showLegal(title) { alert(`📜 [${title}]\n\nSkintic (AI SkinMatch) complies with global privacy & e-commerce regulations. Facial photos are processed locally and never stored permanently on external servers.`); }
