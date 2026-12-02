@@ -228,7 +228,7 @@
             </div>
 
 
-            <button type="button" class="btn-quiz" onclick="openQuizModal()">Use the skincare questionnaire instead</button>
+            <button type="button" class="btn-quiz" onclick="openQuizModal()">Take the 30-Second Skin Quiz instead</button>
 
             <div class="partners">
                 <p class="partner-title">Official K-Beauty Brands • Direct Global Shipping</p>
@@ -242,7 +242,7 @@
             <div class="report-header">
                 <div>
                     <div class="report-title">Skintic AI K-Beauty Skin Report</div>
-                    <span class="target-tag" id="report-target-badge">For Me • Glass Skin Potential</span>
+                    <span class="target-tag" id="report-target-badge">Glass Skin Potential</span>
                 </div>
                 <div class="score-badge">68<span class="score-sub">Skin Score</span></div>
             </div>
@@ -329,8 +329,8 @@
 
                 <div class="revisit-guide">
                     <strong>📌  How to easily revisit Skintic on your phone:</strong><br>
-                     1. A <strong>[1-Click Reorder & Tracking Link]</strong> has been sent to your email.<br>
-                     2. Tap <strong>'Add to Home Screen'</strong> in your browser menu for instant 1-second reorders for you and your family!
+                            1. Your order receipt & tracking updates have been sent to your email.<br>
+                            2. Tap 'Add to Home Screen' in your browser menu for quick 1-second reorders anytime!
                  </div>
 
                 <button type="button" class="btn-primary" onclick="goHome()">Back to Home</button>
@@ -363,7 +363,7 @@
     <div id="modal-loading" class="overlay-modal">
         <div class="modal-card">
             <div class="spinner"></div>
-            <h3 style="font-size:16px; font-weight:800; color:#0f172a;">✨ Analyzing your skin with Skintic AI...</h3>
+            <h3 style="font-size:16px; font-weight:800; color:#0f172a;">✨ Skintic AI is analyzing your skin...</h3>
             <p style="font-size:12px; color:#64748b; margin-top:6px;">Matching skin barrier metrics & K-beauty ingredients.</p>
         </div>
     </div>
@@ -402,7 +402,7 @@
     <div id="modal-history" class="overlay-modal">
         <div class="modal-card">
             <h3 style="font-size:18px; font-weight:800; margin-bottom:6px;">📦 My Routine & 1-Click Reorder</h3>
-            <p style="font-size:12px; color:#64748b; margin-bottom:14px;">Saved prescriptions for you, your family, and friends.</p>
+            <p style="font-size:13px; color:#64748b; margin-bottom:16px;">Your saved K-Beauty routines & quick reorder history.</p>
             <div id="history-list-container"></div>
             <button type="button" class="btn-retake" onclick="closeModals()">Close</button>
         </div>
@@ -802,15 +802,15 @@
                             </label>
                         `).join('')}
                         <label style="cursor:pointer;">
-                            <input type="radio" name="q${i}" value="0" checked style="display:none;" onchange="highlightQuizOpt(this)">
-                            <span class="q-pill" style="display:block; text-align:center; padding:8px 0; border:1.5px solid #94a3b8; border-radius:10px; font-size:12.5px; font-weight:600; color:#475569; background:#f1f5f9;">Skip</span>
+                            <input type="radio" name="q${i}" value="0" style="display:none;" onchange="highlightQuizOpt(this)">
+                            <span class="q-pill" style="display:block; text-align:center; padding:8px 0; border:1.5px solid #e2e8f0; border-radius:10px; font-size:12.5px; font-weight:600; color:#64748b; background:#fff;">Skip</span>
                         </label>
                     </div>
                 </div>
             `).join('');
         }
 
-                function highlightQuizOpt(input) {
+        function highlightQuizOpt(input) {
             const group = input.closest('div');
             if (!group) return;
             group.querySelectorAll('.q-pill').forEach(span => {
@@ -867,7 +867,7 @@
             const isCream = /cream/i.test(heroProductName);
             return [
                 { n: 1, label: 'Cleanser', product: 'Beauty of Joseon Green Plum Refreshing Cleanser', when: 'Morning & Night' },
-                { n: 2, label: 'Toner (Option)', product: 'Anua Heartleaf 77% Soothing Toner', when: 'Morning & Night' },
+                { n: 2, label: 'Toner', product: 'Anua Heartleaf 77% Soothing Toner', when: 'Morning & Night' },
                 { n: 3, label: isAmpouleOrSerum ? 'Ampoule / Serum (Hero)' : 'Ampoule / Serum', product: isAmpouleOrSerum ? heroProductName : 'SKIN1004 Madagascar Centella Ampoule', when: 'Morning & Night' },
                 { n: 4, label: 'Lotion', product: 'Lightweight Balancing Emulsion', when: 'Morning & Night' },
                 { n: 5, label: isCream ? 'Cream (Hero)' : 'Cream', product: isCream ? heroProductName : 'Anua 3 Ceramide Panthenol Moisture Barrier Cream', when: 'Night (Morning Optional)' },
