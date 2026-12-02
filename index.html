@@ -999,9 +999,14 @@
         function proceedCartToCheckout() {
             if (selectedCartItems.length === 0) return;
             recalcRoutineCart();
-            if (typeof goToCheckout === 'function') goToCheckout();
 
-            // 결제(Checkout) 화면 요약 영수증에도 선택한 모든 품목과 총액 자동 반영
+            const savedName = localStorage.getItem('skintic_name') || '';
+            const savedEmail = localStorage.getItem('skintic_email') || userEmail || '';
+            const shipNameEl = document.getElementById('ship-name');
+            const shipEmailEl = document.getElementById('ship-email');
+            if (shipNameEl && savedName && !shipNameEl.value) shipNameEl.value = savedName;
+            if (shipEmailEl && savedEmail && !shipEmailEl.value) shipEmailEl.value = savedEmail;
+
             const checkoutItemsBox = document.getElementById('checkout-items-list');
             if (checkoutItemsBox) {
                 checkoutItemsBox.innerHTML = selectedCartItems.map(it => `
@@ -1013,7 +1018,11 @@
             }
             const checkoutTotalEl = document.getElementById('checkout-total-price');
             if (checkoutTotalEl) checkoutTotalEl.innerText = `$${totalPrice.toFixed(2)}`;
+
+            if (typeof switchView === 'function') switchView('checkout');
+            if (typeof renderPayPalButtons === 'function') renderPayPalButtons();
         }
+
 
 
 
@@ -1075,7 +1084,7 @@
             const profileSummary = [profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'Personalized Profile';
 
             const fullRoutineText = buildSixStepRoutine(prodName)
-                .map(step => `${step.n}. ${step.label}: ${step.product}\n   └ Usage: ${step.when}`)
+                .map(step => `${step.n}. ${step.label}\n   ${step.product}\n   └ Usage: ${step.when}`)
                 .join('\n\n');
 
 
@@ -1085,12 +1094,13 @@
 
             const templateParams = {
                 to_email: finalEmail,
+                user_name: contact.name ? ` ${contact.name}` : '',
                 target_person: profileSummary,
                 skin_score: currentScore,
                 product_name: prodName,
                 option_name: recommendedOption,
                 ai_advice: adviceText.replace(/"/g, ''),
-                k_routine: fullRoutineText + '\n'
+                k_routine: fullRoutineText + '\n
             };
             
 
@@ -1126,10 +1136,14 @@
         function renderReport() {
             const profile = aiResultMetrics.profile || readAdvisorProfile();
             selectedTarget = '';
+           
+            const userName = (localStorage.getItem('skintic_name') || '').trim();
             const targetBadge = document.getElementById('report-target-badge');
             if (targetBadge) targetBadge.innerText =
-                [profile.ageGroup, profile.gender, profile.skinTone && profile.skinTone + ' skin tone'].filter(Boolean).join(' • ');
+                [userName && `For ${userName}`, profile.ageGroup, profile.gender, profile.skinTone && profile.skinTone + ' skin tone'].filter(Boolean).join(' • ');
 
+
+            
             const scoreBadge = document.querySelector('.score-badge');
             if (scoreBadge) {
                 scoreBadge.hidden = !Number.isFinite(aiResultMetrics.score);
@@ -1202,7 +1216,9 @@
             const hasScore = aiResultMetrics.isRealAi && aiResultMetrics.score != null;
             const prodName = document.getElementById('main-product-name').innerText;
             const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            const profileSummary = [profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'Personalized Profile';
+
+            const userName = (localStorage.getItem('skintic_name') || '').trim();
+            const profileSummary = [userName, profile.ageGroup, profile.gender, profile.skinTone].filter(Boolean).join(' • ') || 'Personalized Profile';
 
             function drawWrappedText(text, x, startY, maxWidth, lineHeight) {
                 const words = text.split(' ');
@@ -1282,17 +1298,26 @@
                 .trim();
             curY = drawWrappedText(rawAdvice, 40, curY, 640, 28) + 24;
 
-                        // 5. Hero Product 섹션 (루틴보다 먼저 배치)
-            ctx.fillStyle = '#6d28d9';
-            ctx.font = 'bold 23px sans-serif';
-            ctx.fillText('⭐ Hero Product', 40, curY);
-            curY += 34;
-            ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 21px sans-serif';
-            ctx.fillText(prodName, 40, curY);
-            curY += 48;
+        // 5. Hero Product & Recommended Option 섹션 (루틴보다 먼저 배치)
+          const recommendedOption = /toner|heartleaf/i.test(prodName)
+              ? 'SKIN1004 Madagascar Centella Ampoule (Calming & Barrier Care)'
+              : 'Anua Heartleaf 77% Soothing Toner (Soothing & Hydration Boost)';
 
-            // 6. My K-Beauty Routine 6단계 섹션 (가독성 줄간격 확대)
+          ctx.fillStyle = '#6d28d9';
+          ctx.font = 'bold 23px sans-serif';
+          ctx.fillText('⭐ Hero Product & Recommended Option', 40, curY);
+          curY += 32;
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 19px sans-serif';
+          ctx.fillText(`• Hero Product: ${prodName}`, 40, curY);
+          curY += 28;
+          ctx.fillStyle = '#334155';
+          ctx.font = '18px sans-serif';
+          curY = drawWrappedText(`• Recommended Option: ${recommendedOption}`, 40, curY, 640, 24) + 20;
+
+            
+
+        // 6. My K-Beauty Routine 6단계 섹션 (가독성 줄간격 확대)
             ctx.fillStyle = '#6d28d9';
             ctx.font = 'bold 23px sans-serif';
             ctx.fillText('📋 My K-Beauty Routine', 40, curY);
