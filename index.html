@@ -932,14 +932,20 @@
                 .join('\n\n');
 
 
+            const recommendedOption = /toner|heartleaf/i.test(prodName)
+                ? 'SKIN1004 Madagascar Centella Ampoule (Calming & Barrier Care)'
+                : 'Anua Heartleaf 77% Soothing Toner (Soothing & Hydration Boost)';
+
             const templateParams = {
                 to_email: finalEmail,
                 target_person: profileSummary,
                 skin_score: currentScore,
                 product_name: prodName,
+                option_name: recommendedOption,
                 ai_advice: adviceText.replace(/"/g, ''),
-                k_routine: fullRoutineText
+                k_routine: fullRoutineText + '\n'
             };
+            
 
             emailjs.send('service_3spn9dv', 'template_gr04v5s', templateParams)
                 .then(function(response) {
@@ -1015,7 +1021,8 @@
                     banner.style.border = '1px solid #a7f3d0';
                     banner.style.color = '#065f46';
                     banner.onclick = null;
-                    banner.innerText = `✅ [${selectedTarget}] Report saved & sent to ${userEmail}`;
+                    banner.innerText = `✅ Report saved & sent to ${userEmail}`;
+
                     sendReportEmail(userEmail, prodName, advice);
                 } else {
                     banner.style.background = '#fffbeb';
@@ -1130,39 +1137,44 @@
                 .trim();
             curY = drawWrappedText(rawAdvice, 40, curY, 640, 28) + 24;
 
-            // 5. My K-Beauty Routine 6단계 섹션 (이메일과 100% 동일)
+                        // 5. Hero Product 섹션 (루틴보다 먼저 배치)
             ctx.fillStyle = '#6d28d9';
             ctx.font = 'bold 23px sans-serif';
-            ctx.fillText('My K-Beauty Routine', 40, curY);
+            ctx.fillText('⭐ Hero Product', 40, curY);
+            curY += 34;
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 21px sans-serif';
+            ctx.fillText(prodName, 40, curY);
+            curY += 48;
+
+            // 6. My K-Beauty Routine 6단계 섹션 (가독성 줄간격 확대)
+            ctx.fillStyle = '#6d28d9';
+            ctx.font = 'bold 23px sans-serif';
+            ctx.fillText('📋 My K-Beauty Routine', 40, curY);
             curY += 34;
             ctx.fillStyle = '#1e293b';
             ctx.font = '18px sans-serif';
             const routineSteps = buildSixStepRoutine(prodName).map(
-                step => `${step.n}. ${step.label} — ${step.product} (${step.when})`
+                step => `${step.n}. ${step.label}: ${step.product} (${step.when})`
             );
             routineSteps.forEach(step => {
-                curY = drawWrappedText(step, 40, curY, 640, 26) + 4;
+                curY = drawWrappedText(step, 40, curY, 640, 26) + 10;
             });
-            curY += 22;
+            curY += 18;
 
-      
-            // 6. Hero Product & Disclaimer 섹션
-            ctx.fillStyle = '#6d28d9';
-            ctx.font = 'bold 23px sans-serif';
-            ctx.fillText('Hero Product', 40, curY);
-            curY += 32;
-            ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 20px sans-serif';
-            ctx.fillText(prodName, 40, curY);
-            curY += 46;
 
+            
+           // 7. Disclaimer 섹션
             ctx.fillStyle = '#6d28d9';
             ctx.font = 'bold 20px sans-serif';
             ctx.fillText('Disclaimer', 40, curY);
             curY += 28;
             ctx.fillStyle = '#64748b';
-            ctx.font = '17px sans-serif';
-            drawWrappedText('Skintic is not a medical institution or medical device, and does not provide medical advice. Reorder anytime at https://skintic.ai', 40, curY, 640, 24);
+            ctx.font = '16px sans-serif';
+            drawWrappedText(
+                'Skintic is not a medical institution or medical device, and does not provide medical advice. Shop your routine, reorder, or scan again anytime at https://skintic.ai',
+                40, curY, 640, 24
+            );
 
             // 이미지 다운로드 실행
             const link = document.createElement('a');
